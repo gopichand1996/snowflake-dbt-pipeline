@@ -1,0 +1,56 @@
+version: 2
+
+sources:
+  - name: raw
+    database: "{{ env_var('SNOWFLAKE_DATABASE') }}"
+    schema: raw
+    tables:
+      - name: raw_nyc_taxi_trips
+        description: "Raw NYC Yellow Taxi trip records loaded from NYC TLC open data"
+
+models:
+  - name: stg_nyc_taxi__trips
+    description: "Cleaned and standardized NYC Yellow Taxi trip records"
+    columns:
+      - name: trip_id
+        description: "Surrogate key for each trip"
+        tests:
+          - unique
+          - not_null
+
+      - name: pickup_at
+        tests:
+          - not_null
+
+      - name: dropoff_at
+        tests:
+          - not_null
+
+      - name: trip_duration_minutes
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: "> 0"
+
+      - name: passenger_count
+        tests:
+          - not_null
+          - accepted_values:
+              values: [1, 2, 3, 4, 5, 6, 7, 8]
+
+      - name: trip_distance_miles
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: "> 0"
+
+      - name: fare_amount
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: "> 0"
+
+      - name: payment_type_id
+        tests:
+          - accepted_values:
+              values: [1, 2, 3, 4, 5, 6]

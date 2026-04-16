@@ -1,0 +1,45 @@
+-- ============================================================
+-- Snowflake Setup Script
+-- Run once to configure the environment for this pipeline
+-- ============================================================
+
+USE ROLE SYSADMIN;
+
+-- ── Warehouses ───────────────────────────────────────────────
+CREATE WAREHOUSE IF NOT EXISTS COMPUTE_WH
+    WAREHOUSE_SIZE = 'X-SMALL'
+    AUTO_SUSPEND = 60
+    AUTO_RESUME = TRUE
+    COMMENT = 'Primary compute warehouse for pipeline';
+
+-- ── Databases ────────────────────────────────────────────────
+CREATE DATABASE IF NOT EXISTS ANALYTICS;
+
+-- ── Schemas ──────────────────────────────────────────────────
+CREATE SCHEMA IF NOT EXISTS ANALYTICS.RAW;
+CREATE SCHEMA IF NOT EXISTS ANALYTICS.STAGING;
+CREATE SCHEMA IF NOT EXISTS ANALYTICS.INTERMEDIATE;
+CREATE SCHEMA IF NOT EXISTS ANALYTICS.MARTS;
+
+-- ── Roles ─────────────────────────────────────────────────────
+USE ROLE SECURITYADMIN;
+
+CREATE ROLE IF NOT EXISTS TRANSFORMER;
+CREATE ROLE IF NOT EXISTS REPORTER;
+
+GRANT ROLE TRANSFORMER TO ROLE SYSADMIN;
+GRANT ROLE REPORTER TO ROLE SYSADMIN;
+
+-- ── Grants ───────────────────────────────────────────────────
+GRANT USAGE ON WAREHOUSE COMPUTE_WH TO ROLE TRANSFORMER;
+GRANT USAGE ON DATABASE ANALYTICS TO ROLE TRANSFORMER;
+GRANT ALL PRIVILEGES ON ALL SCHEMAS IN DATABASE ANALYTICS TO ROLE TRANSFORMER;
+GRANT ALL PRIVILEGES ON FUTURE TABLES IN DATABASE ANALYTICS TO ROLE TRANSFORMER;
+
+GRANT USAGE ON DATABASE ANALYTICS TO ROLE REPORTER;
+GRANT USAGE ON SCHEMA ANALYTICS.MARTS TO ROLE REPORTER;
+GRANT SELECT ON ALL TABLES IN SCHEMA ANALYTICS.MARTS TO ROLE REPORTER;
+GRANT SELECT ON FUTURE TABLES IN SCHEMA ANALYTICS.MARTS TO ROLE REPORTER;
+
+-- ── Confirmation ─────────────────────────────────────────────
+SELECT 'Setup complete ✅' AS status;
